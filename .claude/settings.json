@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(jupyter nbconvert *)",
+      "Bash(cd \"/Users/ignacio/Documents/VS Code/GitHub Repositories/nn_pooling\" && jupyter nbconvert --to script \"Ignacios Pooling Function Transformer.ipynb\" --stdout 2>/dev/null > /tmp/ignacios_notebook.py && wc -l /tmp/ignacios_notebook.py)"
+    ],
+    "additionalDirectories": [
+      "/tmp"
+    ]
+  }
+}
