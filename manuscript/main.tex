@@ -1,0 +1,126 @@
+\documentclass{article}
+\usepackage{graphicx} % Required for inserting images
+\usepackage{hyperref}
+\usepackage{amsmath, amsfonts}
+\usepackage[size=tiny]{todonotes}
+
+\title{Cooperative AI Agents:\newline Pooling and Deliberation with Neural Networks}
+\author{}
+\date{July 2025}
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction}
+
+
+Assume we have a finite set $A$ of agents---real or artificial---and they can cooperate to find truths about the world. We investigate how an agent can learn a cooperation strategy based on previous interactions with the other agents. The agent has learned a good strategy if, with it, the agent's belief is likely to converge, during deliberation with the group, to the truth. We evaluate the learned strategies not only by their aptness for convergence to the truth but also by how much they align with normative requirements that are postulated in the literature for rational agents.
+
+
+
+
+
+\section{Framework}
+
+To make this more precise, we work in the following framework. The set $A = \{ a_1, \ldots, a_n\}$ of agents has a social structure: for each pair $(a,b)$ of agents, we have a \emph{social weight} $w_{a,b} \in \mathbb{R}$: if $w_{a,b} = 0$, then $a$ does not know $b$; if $w_{a,b} > 0$, the weight describes how much $a$ trusts $b$; and if $w_{a,b} < 0$, the weight describes how much $a$ distrusts $b$. Moreover, we have a finite set $X$ of \emph{samples}, so we can consider probability measures on the measurable space $(X, \mathcal{P}(X))$. For example, $X$ could be the set $\{H,T\}^3$ of outcomes of simultaneously flipping three biased coins (which land $H$eads or $T$ails). The \emph{ground truth} that the agents would like to find out is a probability distribution $P$ on $X$. For example, $P$ could be the probability distribution determined by the three independent coins having probability $.2$, $.6$, and $.4$ of landing heads, respectively. Initially, in round $r = 0$, each agent has an \emph{opinion} (or \emph{belief}) about which of these outcomes is more or less plausible, i.e., each agent $a$ in $A$ has a probability measure $P^0_a$ on $X$. Next, the agents conduct a round of deliberation to update their opinions. Each agent $a$ has a \emph{pooling function} $F_a$ that maps tuples of probability distribution on $X$ to a probability distribution on $X$. Hence, every agent $a$ updates their opinion $P_a^r$ of round $r$ to the opinion
+\begin{equation}
+P_a^{r+1}
+:=
+F_a \big( 
+    P_{a_k}^r : k = 1 , \ldots , n , w_{(a,a_k)} \neq 0
+\big).\footnotemark
+\end{equation}%
+\footnotetext{So we consider a synchronous update, in which all agents update their opinions in one go. We do not consider an asynchronous update, in which, per round, only one randomly chosen agent updates their opinion.}%
+We also assume that each probability distribution $Q$ (e.g., $P$ or $P_a$ for an agent $a \in A$) has associated with it a probability distribution $U_P$ on the set $G(X)$ of all probability distributions on $X$.\todo{$G$ as in the \href{https://en.wikipedia.org/wiki/Giry_monad}{Giry monad}, but maybe there is more common notation} In other words, $Q$ is a random variable on $G(X)$ and $U_Q$ is the distribution of $Q$. So $U_Q$ describes the \emph{uncertainty} of $Q$. For example, if $U_{P_a}$ is close to the uniform distribution on $G(X)$, then agent $a$ is very uncertain about their opinion $P_a$; and if $U_{P_a}$ is very peaked around $P_a$, then agent $a$ is very certain in their opinion $P_a$.
+
+
+This framework generalizes several existing ones.
+\begin{itemize}
+    \item 
+    The framework of probabilistic opinion pooling: one `pooling agent' $a_1$ and $n$ `actual agents' $a_2, \ldots , a_{n+1}$ with the nonzero weights being $w_{a_1,a_k}$ for $k = 2, \ldots , n+1$, and there is only one round of deliberation, i.e., simply just one relevant pooling function $F = F_{a_1}$. 
+    \item 
+    The two-round Delphi technique \href{https://link.springer.com/content/pdf/10.1007/978-0-306-47630-3_7?pdf=chapter%20toc}{Rowe and Wright 2001?}
+    \item 
+    The Hegselmann--Krause model: $F_a$ defined relative to a parameter $\epsilon$ and considering only opinions that are at most $\epsilon$ far from the agent's opinion. 
+    \item 
+    \href{https://link.springer.com/book/10.1007/978-94-009-8520-9}{Lehrer--Wagner}?
+    \item 
+    \href{https://en.wikipedia.org/wiki/DeGroot_learning}{DeGroot learning} \url{https://www.jstor.org/stable/2285509?seq=1}: the social weights form a stochastic matrix $W$, and $F_a$ is linear pooling with weights given by the weight matrix. Convergence analysis can be done via the (ergodic theory of) Markov processes. 
+    
+\end{itemize}
+
+
+\section{Experiments}
+
+The general procedure of our experiments is as follows (different experiments correspond to different choices of experimental setup described in the first step).
+\begin{enumerate}
+    \item 
+    The experimental setup makes the following choices:
+    \begin{enumerate}
+        \item a set $A = \{a_1, \ldots, a_n\}$ of agents with social weights $w_{a,b}$ for each pair $(a,b)$ of agents,
+        \item a finite set of samples $X$, 
+        \item for $Q \in \{ P , P_{a_1} , \ldots, P_{a_n} \}$, an uncertainty distribution $U_Q$ of $Q$ on $G(X)$,
+        \item a maximal number of rounds of deliberation $R$,
+        \item for each $a \in A$, a random initialization of the parameters $\theta^0_a$ of the neural network $F_a$,
+        \item a number $K$ of gradient steps.
+    \end{enumerate}
+    \item 
+    For $k = 1, \ldots , K$, do the following:
+    \begin{enumerate}
+        \item For $Q \in \{ P , P_{a_1} , \ldots, P_{a_n} \}$ sample an instance $q \in G(X)$ according to the distribution $U_Q$ of $Q$.
+        \item Do $R$ rounds of deliberation, starting with the just sampled initial opinions $p_a = P_a^0$ of the agents and using the neural networks $F_a$ with parameters $\theta_a^k$.
+        \item for each agent $a$, compute how far the resulting opinion $P_a^R$ is from the ground truth $p = P$ in terms of KL-divergence. Take this as the loss to update the neural network parameters $\theta_a^k$, i.e.,
+        \begin{equation}
+            \theta_a^{k+1} := \theta_a^k - \lambda \nabla \mathrm{KL}(P_a^R, P)(\theta_a^k),
+        \end{equation}
+        where $\lambda$ is some fixed learning rate. 
+    \end{enumerate} 
+    \item 
+    Analyze the resulting pooling functions $F_a$, i.e., the neural networks with parameters $\theta_a^K$. Which axioms do they satisfy? Are they close to existing pooling rules? Do they assign much priority to agents whose beliefs are close to the truth? Does the group of agents then indeed often converge to the truth during deliberation?
+\end{enumerate}
+
+Specific choices of experimental setup are the following:
+\begin{itemize}
+    \item 
+    `No clues': Say 5 agents, every connected to everyone with social weight 1, just two outcomes $X = \{H,T\}$, all $U_Q$ the uniform distribution, $R = 3$, and $K = 100$. So everyone is equally ignorant. Do the $F_a$ just become averaging? Do we see some `wisdom of the crowds' effect (if not, what do we have to tweak; e.g., ground truth slightly peaked)?
+    \item 
+    `Who's the expert': Three agents, with $U_{P_{a_1}}$ peaked like $U_P$ (the expert),  $U_{P_{a_2}}$ uniform (the layperson), and $U_{P_{a_3}}$ peaked somewhere else than $U_P$ (the manipulator/liar). Do the $F_a$ start to trust to expert? 
+    \item 
+    `Who's connected': If the first version has shown a wisdom of the crowds effect, consider the case of one agent $a$ being connect to one agent with no further connections (the non-connected friend) and to one agent who is connected to many other agents (the connected friend). Does agent $a$ learn to listen more to the connected friend, given that they benefit from a wisdom of the crowd effect? 
+    \item 
+    `Avoid double counting':  Can we avoid the issue of echo-chambers that Hegselmann--Krause has been criticized for? Does this avoid polarization?
+    \item 
+    Only learn one $F_a$ and keep the other $F_b$ fixed to, say, linear pooling.
+    \item 
+    More reinforcement learning: reveal after each round of deliberation a sample from the ground truth?
+\end{itemize}
+
+
+\section{Related Work}
+
+\begin{itemize}
+    \item 
+    `Jeffrey Pooling' by Pettigrew, R. \& Weisberg, J.
+    \url{https://journals.publishing.umich.edu/phimp/article/id/3806/}
+    \item 
+    Compare with graph neural networks.
+    \item 
+    Mixture of experts: \url{https://huggingface.co/blog/moe}
+    \item 
+    AI agents and game theory (Vincent Conitzer)
+    \item 
+    Reinforcement learning (Ignacio)
+    \item 
+    Multi-armed bandits (Kevin Zollman)
+    \item 
+    ...
+\end{itemize}
+
+
+
+
+
+
+
+\end{document}

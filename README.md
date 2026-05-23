@@ -38,6 +38,7 @@ pytest
 
 ```
 nn_pooling/        # the installable package
+manuscript/        # LaTeX manuscript (main.tex and companions)
 docs/papers/       # source PDFs (DIEPOP, Levin & Zoe)
 notebooks/         # demo notebooks; legacy/ holds the original prototype
 tests/             # pytest suite
